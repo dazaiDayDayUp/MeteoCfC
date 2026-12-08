@@ -1,0 +1,14 @@
+# Local datasets and independent reference repositories
+/datasets/
+/references/CfC/code/
+/references/Corrdiff/code/
+
+# Local tooling and IDE state
+/.agents/
+/.aws/
+/.codex/
+/.idea/*
+!/.idea/vcs.xml
+/.venv/
+__pycache__/
+*.pyc

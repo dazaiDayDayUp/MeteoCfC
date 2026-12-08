@@ -1,0 +1,7 @@
+{
+  "git.autoRepositoryDetection": false,
+  "git.ignoredRepositories": [
+    "references/CfC/code",
+    "references/Corrdiff/code"
+  ]
+}
