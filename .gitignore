@@ -2,6 +2,7 @@
 /datasets/
 /references/CfC/code/
 /references/Corrdiff/code/
+/references/LTC/code/
 
 # Local tooling and IDE state
 /.agents/
