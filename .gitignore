@@ -7,8 +7,8 @@
 /.agents/
 /.aws/
 /.codex/
-/.idea/*
-!/.idea/vcs.xml
+/.vscode/
+/.idea/
 /.venv/
 __pycache__/
 *.pyc
