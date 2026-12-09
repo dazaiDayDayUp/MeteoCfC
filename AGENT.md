@@ -1,4 +1,9 @@
-# MeteoCfC 撰写约定
+# MeteoCfC 项目约定
+
+## 训练与代码运行环境
+
+- 训练模型、运行项目代码和安装依赖时，统一使用已有的 `MeteoCfC` Conda 环境。不要创建或使用 `venv`、`.venv` 等额外虚拟环境。
+- 在交互式终端先执行 `conda activate MeteoCfC`。在脚本或自动化任务中，使用 `conda run -n MeteoCfC python ...` 运行 Python 命令。
 
 ## 年度技术报告
 
