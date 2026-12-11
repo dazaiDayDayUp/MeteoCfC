@@ -1,0 +1,4 @@
+numpy
+PyYAML>=6.0
+torch>=2.4
+websocket-client>=1.9

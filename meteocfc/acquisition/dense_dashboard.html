@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MeteoCfC · 2024 密集历史进度</title>
+<style>
+  :root{font-family:system-ui,sans-serif;color:#14283a;background:#edf4f8;font-variant-numeric:tabular-nums}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:1rem;box-sizing:border-box}
+  main{width:min(39rem,100%);padding:2.25rem;background:#fff;border-radius:1.25rem;box-sizing:border-box;box-shadow:0 14px 48px #152d4514}
+  h1{font-size:clamp(1.3rem,4vw,2rem);margin:0 0 .45rem;letter-spacing:-.03em}
+  p{margin:0;color:#547087;font-size:.92rem}
+  .status{display:flex;justify-content:space-between;align-items:baseline;margin:1.7rem 0 .65rem;gap:.55rem}
+  strong{font-size:clamp(1.2rem,5vw,1.8rem)}
+  progress{appearance:none;border:0;border-radius:1rem;width:100%;height:.78rem;overflow:hidden;background:#e4edf3;color:#136c83}
+  progress::-webkit-progress-bar{background:#e4edf3} progress::-webkit-progress-value{background:#136c83}
+  progress::-moz-progress-bar{background:#136c83}
+  dl{display:grid;grid-template-columns:repeat(2,1fr);gap:1.05rem;margin:1.8rem 0 .9rem}
+  dt{font-size:.84rem;color:#547087} dd{font-size:1.15rem;font-weight:600;margin:.26rem 0 0}
+  .foot{padding-top:1rem;border-top:1px solid #e4edf3}
+  @media(max-width:28rem){main{padding:1.35rem}}
+</style>
+<main>
+  <h1 id="title">2024 年真实 15 分钟历史</h1>
+  <p>HRRR · 同一 64×64 裁块 · 预报起点前六小时</p>
+  <div class="status"><strong id="counts">正在读取</strong><p id="phase" role="status"></p></div>
+  <progress aria-label="已校验窗口" id="bar" max="2926" value="0"></progress>
+  <dl>
+    <div><dt>VPN 回传速率</dt><dd id="rate">—</dd></div>
+    <div><dt>已回传压缩数据</dt><dd id="received">—</dd></div>
+    <div><dt>本阶段已计入流量</dt><dd id="charged">—</dd></div>
+    <div><dt>本阶段剩余额度</dt><dd id="budget">—</dd></div>
+  </dl>
+  <p class="foot" id="detail" hidden></p>
+  <p class="foot" id="refreshed">等待获取校验记录</p>
+</main>
+<script>
+const labels={running:'下载中',complete:'全量校验完成',paused:'已保存断点',partial:'等待恢复',budget_reached:'已达流量上限'};
+const show=(id,value)=>{document.getElementById(id).textContent=value;};
+const mb=bytes=>(bytes/1e6).toFixed(2);
+async function refresh(){
+  try{
+    const response=await fetch('/status.json',{cache:'no-store'});
+    if(!response.ok) throw new Error('读取失败');
+    const s=await response.json();
+    if(s.title){
+      show('title',s.title);
+      document.title=`MeteoCfC · ${s.title}`;
+      document.getElementById('detail').hidden=false;
+      show('detail',`已校验训练 ${s.train_complete.toLocaleString('zh-CN')} 条 · 验证 ${s.val_complete.toLocaleString('zh-CN')} 条 · 云端本次读取 ${(s.cloud_since_restart.s3_bytes/1e9).toFixed(2)} GB`);
+    }
+    const bar=document.getElementById('bar');bar.max=s.scheduled;bar.value=s.complete;
+    show('counts',`${s.complete.toLocaleString('zh-CN')} / ${s.scheduled.toLocaleString('zh-CN')}`);
+    show('phase',labels[s.phase]||s.phase);
+    show('rate',`${s.phase==='running'?mb(s.payload_bytes_per_second??0):'0.00'} MB/s`);
+    show('received',`${mb(s.payload_bytes)} MB`);
+    show('charged',`${mb(s.charged_bytes)} MB`);
+    show('budget',`${mb(s.remaining_bytes)} MB`);
+    show('refreshed',`最近读取 ${new Date().toLocaleTimeString('zh-CN')}`);
+  } catch(err){show('refreshed','暂时无法读取进度，稍后自动重试');}
+}
+refresh();setInterval(refresh,2000);
+</script>
+</html>

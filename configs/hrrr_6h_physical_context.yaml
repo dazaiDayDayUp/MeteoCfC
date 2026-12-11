@@ -1,0 +1,65 @@
+data_root: datasets/hrrr_wrfsubhf_6h
+physical_root: datasets/hrrr_wrfsubhf_6h_physical_context
+dense_validation_root: datasets/hrrr_wrfsubhf_6h_dense_validation
+dataset_audit: runs/hrrr_6h/dataset_audit.json
+validation_references: runs/hrrr_6h_research/validation_references.json
+cohort: runs/hrrr_6h_research/physical_context/formal/cohort.json
+checkpoint: runs/hrrr_6h_research/physical_context/formal/physics/best.pt
+initialize_from: runs/hrrr_6h_research/wape_dense_flow_expanded_warm/best.pt
+new_layer_lr_multiplier: 3.0
+
+model:
+  feature_channels: 128
+  hidden_channels: 256
+  backbone_channels: 320
+  backbone_layers: 3
+  spatial_kernel_size: 3
+  physics_embedding_channels: 32
+  refinement_channels: 40
+  regional_context_channels: 72
+  overlap_embedding_channels: 32
+  terrain_pressure_channels: 24
+  subhourly_conditioning_channels: 40
+  dense_dynamics_channels: 48
+  dense_rain_tile_cells: 8
+  physical_context_width: 40
+
+training:
+  seed: 2637
+  batch_size: 16
+  epochs: 14
+  patience: 6
+  learning_rate: 0.000065
+  min_learning_rate: 0.000008
+  weight_decay: 0.0001
+  gradient_clip: 1.0
+  cpu_threads: 4
+  loader_workers: 4
+  device: auto
+  amp: true
+
+objective:
+  channel_weights: [0.6, 0.8, 4.0, 12.0, 0.24]
+  absolute_weights: [0.85, 1.05, 0.95, 1.25, 2.5]
+  tail_weight: 0.07
+  spatial_weight: 0.11
+  light_weight: 0.13
+  rain_pool_weight: 0.15
+
+validation_gate:
+  max_wape_percent: {UGRD_10m: 5.0, VGRD_10m: 5.0, PRATE_surface: 5.0}
+  max_channel_rmse_ratio: 0.99
+  max_standardized_rmse_ratio: 0.97
+  min_light_rain_csi_ratio: 0.98
+  min_heavy_csi_60min: [0.08, 0.04]
+  min_heavy_fss_60min: [0.22, 0.13]
+
+preparation:
+  vpn_budget_gb: 20.5
+  vpn_reserve_gb: 0.9
+  compression_level: 18
+  dashboard_port: 18755
+  sample_workers: 5
+  s3_streams: 32
+  return_workers: 16
+  cloud_sessions: 8

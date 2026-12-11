@@ -1,5 +1,6 @@
-# Local datasets and independent reference repositories
+# Local datasets, experiment outputs, and independent reference repositories
 /datasets/
+/runs/
 /references/CfC/code/
 /references/Corrdiff/code/
 /references/LTC/code/

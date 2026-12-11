@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HRRR 数据准备进度 · MeteoCfC</title>
+<style>
+:root{color-scheme:dark;--bg:#10171e;--panel:#18222d;--text:#f1f6f7;--muted:#a6b5c4;--line:#314354;--teal:#8de6c2;--blue:#8cbcff;--warm:#f2cb87}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 21% 0%,#182d38 0%,var(--bg) 55%);color:var(--text);font:15px/1.5 system-ui,"Noto Sans CJK SC",sans-serif;min-height:100vh}
+main{max-width:990px;margin:auto;padding:clamp(25px,6vw,66px) clamp(16px,5vw,46px) 40px}
+header,.row,.foot{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{margin-bottom:26px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(26px,5vw,40px);letter-spacing:-.04em;line-height:1.22}
+h2{font-size:18px;margin-bottom:19px}
+small,.sub,.foot{color:var(--muted)}
+.sub{margin-top:7px}
+.panel{padding:clamp(17px,3vw,28px);border:1px solid var(--line);background:var(--panel);border-radius:18px}
+.overall{margin-bottom:16px}
+.status{padding:6px 11px;border-radius:20px;color:var(--teal);background:#23453e;font-size:13px}
+.status[data-warn="true"]{color:var(--warm);background:#45382a}
+.status::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:7px;vertical-align:2px}
+.big{font-size:clamp(28px,4.5vw,44px);font-weight:650;letter-spacing:-.05em;line-height:1.2;font-variant-numeric:tabular-nums}
+.align{font-variant-numeric:tabular-nums}
+.percent{font-size:clamp(24px,4vw,36px);color:var(--teal)}
+.track{height:12px;background:#293747;border-radius:8px;overflow:hidden;margin:17px 0 12px}
+.fill{width:0%;height:100%;background:linear-gradient(90deg,#52bdab,var(--teal));border-radius:inherit;transition:width .55s}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.route+.route{padding-top:16px;margin-top:16px;border-top:1px solid var(--line)}
+.rate{font-size:26px;font-weight:640;letter-spacing:-.035em}
+.rate-unit{font-size:13px;font-weight:400;color:var(--muted);letter-spacing:0}
+.route:nth-of-type(2) .rate{color:var(--blue)}
+.route:nth-of-type(3) .rate{color:var(--teal)}
+.split+.split{margin-top:15px}
+.split .track{height:6px;margin:7px 0 0}
+.split .fill{background:#78bfc1}
+.foot{margin:16px 3px 0;font-size:13px}
+#detail{white-space:pre-line;overflow-wrap:anywhere;margin:12px 3px 0;color:var(--warm);font-size:13px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}header{margin-bottom:17px}.panel{border-radius:13px}}
+@media(prefers-reduced-motion:reduce){.fill{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>HRRR 六小时数据准备</h1><p class="sub">MeteoCfC · 固定 64 × 64 裁块 · 2021–2025</p></div>
+    <span class="status" id="phase" role="status">正在连接</span>
+  </header>
+  <section class="panel overall" aria-labelledby="overall-title">
+    <div class="row">
+      <div><small id="overall-title">已校验的训练与评估窗口</small><p class="big"><span id="done">0</span> <small id="total">/ —</small></p></div>
+      <p class="big percent" id="pct">0%</p>
+    </div>
+    <div class="track" id="overall-bar" role="progressbar" aria-label="已完成样本" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><div class="fill"></div></div>
+    <div class="row sub"><span id="eta">预计剩余时间 · 等待实测速率</span><span class="align" id="pace"></span></div>
+  </section>
+  <div class="grid">
+    <section class="panel">
+      <h2>网络吞吐 <small>· 最近 20 秒</small></h2>
+      <div class="route">
+        <div class="row"><span>S3 → 云端</span><span class="rate align"><span id="s3-rate">–</span> <span class="rate-unit">MB/s</span></span></div>
+        <small id="s3-total">等待云端读数</small>
+      </div>
+      <div class="route">
+        <div class="row"><span>云端 → 本地 VPN</span><span class="rate align"><span id="vpn-rate">–</span> <span class="rate-unit">MB/s</span></span></div>
+        <small id="vpn-total">等待回传</small>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>各集合进度</h2>
+      <div class="split"><div class="row"><span>训练 <small>2021–2023</small></span><span class="align" id="train-count">0 / —</span></div><div id="train-bar" class="track" role="progressbar" aria-label="训练集" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><div class="fill"></div></div></div>
+      <div class="split"><div class="row"><span>验证 <small>2024</small></span><span class="align" id="val-count">0 / —</span></div><div id="val-bar" class="track" role="progressbar" aria-label="验证集" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><div class="fill"></div></div></div>
+      <div class="split"><div class="row"><span>测试 <small>2025</small></span><span class="align" id="test-count">0 / —</span></div><div id="test-bar" class="track" role="progressbar" aria-label="测试集" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><div class="fill"></div></div></div>
+    </section>
+  </div>
+  <div class="foot"><span id="pipeline">等待运行数据</span><span class="align" id="updated"></span></div>
+  <p id="detail" hidden></p>
+</main>
+<script>
+const get = id => document.getElementById(id);
+const labels = {connecting:'连接云端',running:'准备中',recovering:'正在重连',verifying:'最终校验',complete:'已完成',partial:'部分完成',blocked:'连接受阻'};
+const format = new Intl.NumberFormat('zh-CN');
+const clock = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+const bytes = value => value >= 1e9 ? (value/1e9).toFixed(2)+' GB' : (value/1e6).toFixed(1)+' MB';
+
+function bar(id, done, total, count) {
+  const node = get(id);
+  const ratio = Math.max(0, Math.min(100, 100 * done / total));
+  node.querySelector('.fill').style.width = ratio+'%';
+  node.setAttribute('aria-valuemax', total);
+  node.setAttribute('aria-valuenow', done);
+  if (count) get(count).textContent = format.format(done)+' / '+format.format(total);
+}
+function timeLeft(seconds) {
+  if (!Number.isFinite(seconds)) return '等待稳定速率';
+  const minutes = Math.max(1,Math.ceil(seconds/60));
+  return minutes >= 60 ? Math.floor(minutes/60)+' 小时 '+minutes%60+' 分钟' : minutes+' 分钟';
+}
+async function refresh() {
+  try {
+    const response = await fetch('status.json', {cache:'no-store'});
+    if (!response.ok) throw new Error('status');
+    const state = await response.json();
+    const terminal = ['complete','partial','blocked'].includes(state.phase);
+    const stale = !terminal && Date.now()/1000-state.updated>45;
+    const active = !stale && state.phase==='running';
+    const phase = get('phase');
+    phase.textContent = stale ? '等待连接恢复' :
+      state.phase==='running' && state.stage==='calibration' ? '实测压缩与吞吐' : labels[state.phase];
+    phase.dataset.warn = stale || ['blocked','recovering','partial'].includes(state.phase);
+    get('done').textContent = format.format(state.done);
+    get('total').textContent = ' / '+format.format(state.total);
+    get('pct').textContent = (100*state.done/state.total).toFixed(2)+'%';
+    bar('overall-bar',state.done,state.total);
+    for (const [split,data] of Object.entries(state.splits)) bar(split+'-bar',data.done,data.total,split+'-count');
+    get('eta').textContent = state.phase==='complete' ? '全部样本已核验' :
+      state.stage==='calibration' ? '按实测压缩量确定全量窗口' : '预计剩余 · '+timeLeft(active ? state.eta : null);
+    get('pace').textContent = active ? state.samples_per_minute.toFixed(1)+' 轮起报/分钟' : '';
+    get('s3-rate').textContent = active ? state.session_s3_mbps.toFixed(2) : '–';
+    get('vpn-rate').textContent = active ? state.vpn_mbps.toFixed(2) : '–';
+    get('s3-total').textContent = '累计读取 '+bytes(state.s3_bytes);
+    get('vpn-total').textContent = '本轮正文 '+bytes(state.vpn_bytes)+' · 累计 '+bytes(state.prior_vpn_bytes+state.vpn_bytes)+' / '+bytes(state.budget_bytes);
+    get('pipeline').textContent = '云会话 '+(state.cloud_workers ?? 1)+' / '+(state.cloud_target ?? 1)
+      +' · 起报 '+format.format(state.bundles)+' / '+format.format(state.bundle_total)
+      +' · 落盘 '+bytes(state.payload)+' · 复用 '+format.format(state.reused_frames)+' 帧'
+      +(state.failed ? ' · 待补 '+state.failed : '');
+    get('updated').textContent = '更新于 '+clock.format(state.updated*1000)+' 北京时间';
+    get('detail').textContent = stale ? '' : state.detail;
+    get('detail').hidden = stale || !state.detail;
+  } catch {
+    get('phase').textContent = '等待本地服务';
+    get('phase').dataset.warn = 'true';
+    get('s3-rate').textContent = '–';
+    get('vpn-rate').textContent = '–';
+  } finally {
+    setTimeout(refresh, 2000);
+  }
+}
+refresh();
+</script>
+</body>
+</html>
